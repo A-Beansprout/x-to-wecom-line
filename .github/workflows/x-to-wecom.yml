@@ -1,18 +1,14 @@
 name: X to WeCom
-
 on:
   schedule:
     # GitHub 使用 UTC；每 15 分钟检查一次，并避开整点拥堵。
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
-
 permissions:
   contents: write
-
 concurrency:
   group: x-to-wecom
   cancel-in-progress: false
-
 jobs:
   forward:
     runs-on: ubuntu-latest
@@ -26,7 +22,7 @@ jobs:
         env:
           WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
           X_USERNAME: thsottiaux
-          FEED_URLS: ${{ secrets.FEED_URLS }}
+          FEED_URLS: ${{ secrets.FEED_URLS || 'https://rsshub.ktachibana.party/twitter/user/thsottiaux' }}
         run: python x_to_wecom.py
       - name: Save deduplication state
         run: |
