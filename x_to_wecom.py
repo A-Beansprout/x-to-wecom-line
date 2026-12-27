@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -54,7 +55,7 @@ def fetch(url: str) -> bytes:
             "Accept": "application/rss+xml, application/xml, text/xml",
         },
     )
-    with urllib.request.urlopen(request, timeout=25) as response:
+    with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 
 
@@ -123,14 +124,18 @@ def parse_syndication(data: bytes) -> list[Post]:
 def get_posts() -> tuple[list[Post], str]:
     errors: list[str] = []
     for url in feed_urls():
-        try:
-            data = fetch(url)
-            posts = parse_syndication(data) if "syndication.twitter.com" in url else parse_feed(data)
-            if posts:
-                return posts, url
-            errors.append(f"{url}: 没有找到帖子")
-        except (OSError, urllib.error.URLError, ET.ParseError) as exc:
-            errors.append(f"{url}: {exc}")
+        for attempt in range(2):
+            try:
+                data = fetch(url)
+                posts = parse_syndication(data) if "syndication.twitter.com" in url else parse_feed(data)
+                if posts:
+                    return posts, url
+                errors.append(f"{url}: 没有找到帖子")
+                break
+            except (OSError, urllib.error.URLError, ET.ParseError) as exc:
+                errors.append(f"{url}: {exc}")
+                if attempt == 0:
+                    time.sleep(3)
     raise RuntimeError("所有免费 RSS 源均不可用:\n" + "\n".join(errors))
 
 
